@@ -26,6 +26,7 @@ import { getRedeName } from "@/utils/helpersNameREde";
 import { isAdminUser } from "@/lib/isAdminUser";
 import { useSession } from "next-auth/react";
 import Toast from "../Toast";
+import { capitalizeWords } from "@/utils/capitalizaFirst";
 
 interface UserSelectFormProps {
   churchId: string;
@@ -404,7 +405,7 @@ export function UserSelectForm({
                       <TableRow key={user.id} className="bg-background">
                         <TableCell className="w-8 p-2"></TableCell>
                         <TableCell className="font-medium pl-4 sm:pl-6 text-sm sm:text-base p-2">
-                          {user.name}
+                          {capitalizeWords(user.name)}
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-center p-2">
                           {user.role.replace(/_/g, " ")}
