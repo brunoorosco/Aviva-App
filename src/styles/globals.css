@@ -118,3 +118,9 @@
 .dark input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
 }
+
+@media (max-width: 767px) {
+  .app-mobile-content .sticky.top-0 {
+    top: 3.5rem;
+  }
+}
