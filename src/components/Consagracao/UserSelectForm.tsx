@@ -368,7 +368,7 @@ export function UserSelectForm({
       ) : (
         <div className="border rounded-lg max-h-[60vh] overflow-y-auto overflow-x-auto">
           <Table className="min-w-full">
-            <TableHeader className="sticky top-0 bg-background z-10">
+            <TableHeader className="sticky bg-background z-10">
               <TableRow>
                 <TableHead className="w-8"></TableHead>
                 <TableHead>Nome</TableHead>
@@ -408,10 +408,10 @@ export function UserSelectForm({
                           {capitalizeWords(user.name)}
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-center p-2">
-                          {user.role.replace(/_/g, " ")}
+                          {capitalizeWords(user.role.replace(/_/g, " "))}
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-center p-2">
-                          {user.nextRole.replace(/_/g, " ")}
+                          {capitalizeWords(user.nextRole.replace(/_/g, " "))}
                         </TableCell>
                         {!readOnly && (
                           <TableCell className="text-right p-2">

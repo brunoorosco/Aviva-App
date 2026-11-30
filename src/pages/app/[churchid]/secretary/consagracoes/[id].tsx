@@ -47,7 +47,6 @@ const MinisterialHistory = () => {
     let currentPage = 1;
     let yPosition = 40;
 
-    // ... resto do código de geração de PDF ...
   };
 
   const handleSubmit = async () => {
