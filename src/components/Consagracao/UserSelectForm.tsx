@@ -271,7 +271,7 @@ export function UserSelectForm({
       {/* Formulário de seleção */}
       {!readOnly && (
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
-        <div className="flex-1 w-full">
+        <div className="hidden flex-1 w-full md:block">
           <Label htmlFor={`search-user-${currentMinisterialLevel}`}>Buscar Membro</Label>
           <Input
             id={`search-user-${currentMinisterialLevel}`}
