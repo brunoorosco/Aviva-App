@@ -76,9 +76,13 @@ export function ConsagracaoFormTabs({ onDataChange, readOnly = false }: any) {
   return (
     <div className="p-3 sm:p-4 bg-card text-card-foreground rounded-lg shadow-sm">
       <Tabs defaultValue={ministerialLevels[0]} className="w-full">
-        <TabsList className="grid w-full grid-cols-3 gap-1 mb-4 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6">
+        <TabsList className="grid h-auto w-full max-w-3xl mx-auto grid-cols-3 gap-1 mb-3 p-1 lg:grid-cols-6">
           {ministerialLevels.map((level) => (
-            <TabsTrigger key={level} value={level} className="h-auto min-h-9 text-xs px-2 sm:text-sm py-1 truncate">
+            <TabsTrigger
+              key={level}
+              value={level}
+              className="h-9 w-full whitespace-normal px-1 py-1 text-center text-xs leading-tight sm:h-8 sm:text-sm lg:h-8"
+            >
               {level.startsWith("Separado a")
       ? `Sep ${level.replace("Separado a ", "").replace(/_/g, " ")}`
       : level.replace(/_/g, " ").split(" ").pop()}
