@@ -63,7 +63,7 @@ export function ConsagracaoCard({ consagracao }: ConsagracaoCardProps) {
         </div>
         <Link href={`${router.asPath}/${consagracao._id}`} passHref>
           <Button variant={consagracao.concluedAt ? "outline" : "default"}>
-            {consagracao.concluedAt ? "Visualizar" : "Editar"}
+            {consagracao.concluedAt ? "Visualizar" : "Adicionar/Editar"}
           </Button>
         </Link>
       </CardFooter>

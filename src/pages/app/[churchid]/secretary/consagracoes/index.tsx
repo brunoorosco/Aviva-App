@@ -68,11 +68,11 @@ function ConsagracoesHistoryPage() {
     <div className="container mx-auto py-8 px-4 sm:px-6 lg:px-8">
       <div className="flex justify-between items-center mb-8 sm:mb-12">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-800 dark:text-gray-100">
-          Histórico de Consagrações
+          Consagrações
         </h1>
 
         <Button onClick={() => setOpenModal(true)}>
-          <PlusIcon className="mr-2 h-4 w-4" /> Nova Consagração
+          <PlusIcon className="mr-2 h-4 w-4" /> Consagração
         </Button>
       </div>
 
