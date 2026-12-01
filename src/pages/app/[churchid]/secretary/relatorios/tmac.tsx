@@ -320,7 +320,7 @@ const EncounterReportView = ({
 
                         return (
                             <Card key={i} className="overflow-hidden">
-                                <CardHeader className="bg-slate-100 dark:bg-dark-tertiary py-3 border-b">
+                                <CardHeader className="bg-slate-100 dark:bg-gray-800 py-3 border-b">
                                     <div className="flex justify-between items-center">
                                         <span className="font-bold text-slate-700 dark:text-gray-200">Encontro {enc.numero}</span>
                                         <span className="text-xs text-slate-500 dark:text-gray-400">{new Date(enc.data).toLocaleDateString('pt-BR')}</span>
