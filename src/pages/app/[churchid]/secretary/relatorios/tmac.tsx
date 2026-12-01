@@ -11,11 +11,13 @@ import {
     PointElement,
     LineElement,
     ChartData,
+    ChartOptions,
 } from "chart.js";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import { Calendar, Users, Church, Network, Star, Loader2, ArrowLeft, Home, UserCheck, BookOpen } from "lucide-react";
 import { useHttpGet } from "@/hooks/api";
 import { useSession } from "next-auth/react";
+import { useTheme } from "@/hooks/useTheme";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import {
@@ -128,7 +130,11 @@ const EncounterReportView = ({
     year: string, 
     userRede?: string 
 }) => {
-    if (!data) return <div className="p-8 text-center text-slate-500">Sem dados para exibir.</div>;
+    const { isDark } = useTheme();
+    const chartTextColor = isDark ? "#e5e7eb" : "#334155";
+    const chartGridColor = isDark ? "#334155" : "#e2e8f0";
+
+    if (!data) return <div className="p-8 text-center text-slate-500 dark:text-gray-400">Sem dados para exibir.</div>;
 
     const myNetworkStats = useMemo(() => {
         if (!userRede || !data?.totaisPorRede) return null;
@@ -170,24 +176,41 @@ const EncounterReportView = ({
         }],
     }), [redesProcessadas]);
 
+    const barChartOptions: ChartOptions<"bar"> = {
+        responsive: true,
+        maintainAspectRatio: false,
+        color: chartTextColor,
+        plugins: { legend: { labels: { color: chartTextColor } } },
+        scales: {
+            x: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+            y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } }
+        }
+    };
+    const doughnutChartOptions: ChartOptions<"doughnut"> = {
+        responsive: true,
+        maintainAspectRatio: false,
+        color: chartTextColor,
+        plugins: { legend: { labels: { color: chartTextColor } } }
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {userRede && (
-                <Card className={`border-l-4 ${myNetworkStats ? 'border-l-purple-600' : 'border-l-gray-300'} shadow-sm`}>
+                <Card className={`border-l-4 ${myNetworkStats ? 'border-l-purple-600 dark:border-l-purple-400' : 'border-l-gray-300 dark:border-l-gray-600'} shadow-sm`}>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                         <CardTitle className="text-lg font-bold flex items-center gap-2">
-                            <Star className={`w-5 h-5 ${myNetworkStats ? 'text-purple-600 fill-purple-600' : 'text-gray-400'}`} />
+                            <Star className={`w-5 h-5 ${myNetworkStats ? 'text-purple-600 fill-purple-600 dark:text-purple-400 dark:fill-purple-400' : 'text-gray-400 dark:text-gray-500'}`} />
                             Minha Rede: {userRede}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
                         {myNetworkStats ? (
                             <div className="flex items-end gap-2">
-                                <span className="text-4xl font-bold text-slate-800">{myNetworkStats.total}</span>
-                                <span className="text-sm text-slate-500 mb-1">vidas em {title} ({year})</span>
+                                <span className="text-4xl font-bold text-slate-800 dark:text-gray-100">{myNetworkStats.total}</span>
+                                <span className="text-sm text-slate-500 dark:text-gray-400 mb-1">vidas em {title} ({year})</span>
                             </div>
                         ) : (
-                            <p className="text-slate-500">Nenhum dado encontrado para sua rede.</p>
+                            <p className="text-slate-500 dark:text-gray-400">Nenhum dado encontrado para sua rede.</p>
                         )}
                     </CardContent>
                 </Card>
@@ -196,7 +219,7 @@ const EncounterReportView = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card>
                     <CardContent className="pt-6 flex items-center gap-4">
-                        <div className="p-3 bg-blue-100 rounded-full text-blue-600"><Users className="w-8 h-8" /></div>
+                        <div className="p-3 bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300 rounded-full"><Users className="w-8 h-8" /></div>
                         <div>
                             <p className="text-sm font-medium text-muted-foreground">Total Anual</p>
                             <p className="text-3xl font-bold">{data.totalAnual || 0}</p>
@@ -205,7 +228,7 @@ const EncounterReportView = ({
                 </Card>
                 <Card>
                     <CardContent className="pt-6 flex items-center gap-4">
-                        <div className="p-3 bg-green-100 rounded-full text-green-600"><Calendar className="w-8 h-8" /></div>
+                        <div className="p-3 bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-300 rounded-full"><Calendar className="w-8 h-8" /></div>
                         <div>
                             <p className="text-sm font-medium text-muted-foreground">{title} Realizados</p>
                             <p className="text-3xl font-bold">{data.encontros?.length || 0}</p>
@@ -214,7 +237,7 @@ const EncounterReportView = ({
                 </Card>
                 <Card>
                     <CardContent className="pt-6 flex items-center gap-4">
-                        <div className="p-3 bg-orange-100 rounded-full text-orange-600"><Church className="w-8 h-8" /></div>
+                        <div className="p-3 bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-300 rounded-full"><Church className="w-8 h-8" /></div>
                         <div>
                             <p className="text-sm font-medium text-muted-foreground">Igrejas</p>
                             <p className="text-3xl font-bold">{data.totaisPorIgreja?.length || 0}</p>
@@ -227,13 +250,13 @@ const EncounterReportView = ({
                 <Card>
                     <CardHeader><CardTitle className="text-base">Evolução ({title})</CardTitle></CardHeader>
                     <CardContent className="h-[300px]">
-                        <Bar data={barChartData} options={{ responsive: true, maintainAspectRatio: false }} />
+                        <Bar data={barChartData} options={barChartOptions} />
                     </CardContent>
                 </Card>
                 <Card>
                     <CardHeader><CardTitle className="text-base">Distribuição por Rede</CardTitle></CardHeader>
                     <CardContent className="h-[300px]">
-                        <Doughnut data={doughnutChartData} options={{ responsive: true, maintainAspectRatio: false }} />
+                        <Doughnut data={doughnutChartData} options={doughnutChartOptions} />
                     </CardContent>
                 </Card>
             </div>
@@ -241,16 +264,16 @@ const EncounterReportView = ({
             {/* PREVIEW TABLES */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
-                    <CardHeader><CardTitle className="text-sm uppercase tracking-wide text-slate-500">Ranking das Redes</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm uppercase tracking-wide text-slate-500 dark:text-gray-400">Ranking das Redes</CardTitle></CardHeader>
                     <CardContent>
                         <div className="space-y-4">
                             {redesProcessadas.map((rede, i) => (
                                 <div key={i} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
                                     <div className="flex items-center gap-2">
-                                        <span className="font-medium text-sm w-6 text-slate-400">#{i + 1}</span>
-                                        <span className="font-semibold text-slate-700">{rede.name}</span>
+                                        <span className="font-medium text-sm w-6 text-slate-400 dark:text-gray-500">#{i + 1}</span>
+                                        <span className="font-semibold text-slate-700 dark:text-gray-200">{rede.name}</span>
                                     </div>
-                                    <div className="font-bold text-slate-900">{rede.total}</div>
+                                    <div className="font-bold text-slate-900 dark:text-gray-100">{rede.total}</div>
                                 </div>
                             ))}
                         </div>
@@ -258,13 +281,13 @@ const EncounterReportView = ({
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle className="text-sm uppercase tracking-wide text-slate-500">Igrejas</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm uppercase tracking-wide text-slate-500 dark:text-gray-400">Igrejas</CardTitle></CardHeader>
                     <CardContent>
                         <div className="space-y-4 max-h-[400px] overflow-y-auto">
                             {(data.totaisPorIgreja || []).map((igreja, i) => (
                                 <div key={i} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
-                                    <span className="font-medium text-slate-700">{getRedeName(igreja._id)}</span>
-                                    <div className="font-bold text-slate-900">{igreja.total}</div>
+                                    <span className="font-medium text-slate-700 dark:text-gray-200">{getRedeName(igreja._id)}</span>
+                                    <div className="font-bold text-slate-900 dark:text-gray-100">{igreja.total}</div>
                                 </div>
                             ))}
                         </div>
@@ -273,7 +296,7 @@ const EncounterReportView = ({
             </div>
 
             <div className="mt-8">
-                <h3 className="text-lg font-semibold mb-4 text-slate-800">Detalhamento por Encontro</h3>
+                <h3 className="text-lg font-semibold mb-4 text-slate-800 dark:text-gray-100">Detalhamento por Encontro</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {(data.encontros || []).map((enc, i) => {
                         // Aggregate rede counts for this specific encounter
@@ -287,25 +310,25 @@ const EncounterReportView = ({
 
                         return (
                             <Card key={i} className="overflow-hidden">
-                                <CardHeader className="bg-slate-100 py-3 border-b">
+                                <CardHeader className="bg-slate-100 dark:bg-dark-tertiary py-3 border-b">
                                     <div className="flex justify-between items-center">
-                                        <span className="font-bold text-slate-700">Encontro {enc.numero}</span>
-                                        <span className="text-xs text-slate-500">{new Date(enc.data).toLocaleDateString('pt-BR')}</span>
+                                        <span className="font-bold text-slate-700 dark:text-gray-200">Encontro {enc.numero}</span>
+                                        <span className="text-xs text-slate-500 dark:text-gray-400">{new Date(enc.data).toLocaleDateString('pt-BR')}</span>
                                     </div>
-                                    <div className="text-sm text-slate-600">Total: <b>{enc.totalParticipantes}</b></div>
+                                    <div className="text-sm text-slate-600 dark:text-gray-300">Total: <b className="text-slate-900 dark:text-gray-100">{enc.totalParticipantes}</b></div>
                                 </CardHeader>
                                 <CardContent className="p-0">
                                     <div className="max-h-[200px] overflow-y-auto">
                                         <table className="w-full text-sm">
                                             <tbody>
                                                 {sortedRedes.map(([rede, count], idx) => (
-                                                    <tr key={idx} className="border-b last:border-0 hover:bg-slate-50">
-                                                        <td className="p-2 text-slate-600 pl-4">{rede}</td>
+                                                    <tr key={idx} className="border-b last:border-0 hover:bg-slate-50 dark:hover:bg-dark-secondary">
+                                                        <td className="p-2 text-slate-600 dark:text-gray-300 pl-4">{rede}</td>
                                                         <td className="p-2 font-semibold text-right pr-4">{count}</td>
                                                     </tr>
                                                 ))}
                                                 {sortedRedes.length === 0 && (
-                                                    <tr><td colSpan={2} className="p-4 text-center text-slate-400">Sem dados de rede</td></tr>
+                                                    <tr><td colSpan={2} className="p-4 text-center text-slate-400 dark:text-gray-500">Sem dados de rede</td></tr>
                                                 )}
                                             </tbody>
                                         </table>
@@ -323,6 +346,7 @@ const EncounterReportView = ({
 
 export default function TmacReport() {
     const { data: session } = useSession();
+    const { isDark } = useTheme();
     const user = session?.user as any;
     const churchId = user?.churchId;
     
@@ -332,6 +356,28 @@ export default function TmacReport() {
         : user?.rede || user?.redeId || user?.cem;
 
     const [year, setYear] = useState(new Date().getFullYear().toString());
+    const chartTextColor = isDark ? "#e5e7eb" : "#334155";
+    const chartGridColor = isDark ? "#334155" : "#e2e8f0";
+    const barChartOptions: ChartOptions<"bar"> = {
+        responsive: true,
+        maintainAspectRatio: false,
+        color: chartTextColor,
+        plugins: { legend: { labels: { color: chartTextColor } } },
+        scales: {
+            x: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+            y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } }
+        }
+    };
+    const lineChartOptions: ChartOptions<"line"> = {
+        responsive: true,
+        maintainAspectRatio: false,
+        color: chartTextColor,
+        plugins: { legend: { labels: { color: chartTextColor } } },
+        scales: {
+            x: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } },
+            y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } }
+        }
+    };
 
     const { data: reportData, isLoading } = useHttpGet<DashboardData>(
         churchId ? `/api/protected/churches/${churchId}/secretary/tmac-report?year=${year}` : null
@@ -396,14 +442,14 @@ export default function TmacReport() {
 
     if (isLoading) {
         return (
-            <div className="flex bg-slate-50 h-screen w-full items-center justify-center">
+            <div className="flex bg-slate-50 dark:bg-dark-secondary h-screen w-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 p-4 dark:bg-dark-secondary  md:p-8 font-sans text-slate-900 pb-20">
+        <div className="min-h-screen bg-slate-50 p-4 dark:bg-dark-secondary md:p-8 font-sans text-slate-900 dark:text-gray-100 pb-20">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div className="flex items-center gap-4">
                     <Link href={`/app/${churchId}`}>
@@ -423,7 +469,7 @@ export default function TmacReport() {
 
                 <div className="flex items-center gap-3">
                     <Select value={year} onValueChange={setYear}>
-                        <SelectTrigger className="w-[120px] bg-white dark:bg-dark-secondary">
+                        <SelectTrigger className="w-[120px] bg-white dark:bg-dark-secondary dark:text-gray-100">
                             <SelectValue placeholder="Ano" />
                         </SelectTrigger>
                         <SelectContent>
@@ -436,7 +482,7 @@ export default function TmacReport() {
             </header>
 
             <Tabs defaultValue="encontro" className="w-full">
-                <TabsList className="flex w-full justify-start h-auto mb-8 bg-white p-1 border overflow-x-auto dark:bg-dark-secondary">
+                <TabsList className="flex w-full justify-start h-auto mb-8 bg-white p-1 border overflow-x-auto dark:bg-dark-secondary dark:border-gray-700">
                     <TabsTrigger value="encontro" className="flex-shrink-0"><Calendar className="w-4 h-4 mr-2" /> Encontros</TabsTrigger>
                     <TabsTrigger value="reencontro" className="flex-shrink-0"><Calendar className="w-4 h-4 mr-2" /> Reencontro</TabsTrigger>
                     <TabsTrigger value="sejalivre" className="flex-shrink-0"><Calendar className="w-4 h-4 mr-2" /> Seja Livre</TabsTrigger>
@@ -459,7 +505,7 @@ export default function TmacReport() {
 
                 <TabsContent value="escola" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     {!data.escolaProfeta || data.escolaProfeta.totalStudents === 0 ? (
-                        <div className="p-8 text-center text-slate-500">Sem dados.</div>
+                        <div className="p-8 text-center text-slate-500 dark:text-gray-400">Sem dados.</div>
                     ) : (
                         <>
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -475,16 +521,16 @@ export default function TmacReport() {
                                         <p className="text-3xl font-bold">{data.escolaProfeta.courses.length}</p>
                                     </CardContent>
                                 </Card>
-                                <Card className="bg-green-50 border-green-200">
+                                <Card className="bg-green-50 border-green-200 dark:bg-green-950/40 dark:border-green-900">
                                     <CardContent className="pt-6">
-                                        <p className="text-sm font-medium text-green-700">Aprovados (Est.)</p>
-                                        <p className="text-3xl font-bold text-green-800">{data.escolaProfeta.aprovados}</p>
+                                        <p className="text-sm font-medium text-green-700 dark:text-green-300">Aprovados (Est.)</p>
+                                        <p className="text-3xl font-bold text-green-800 dark:text-green-200">{data.escolaProfeta.aprovados}</p>
                                     </CardContent>
                                 </Card>
-                                <Card className="bg-red-50 border-red-200">
+                                <Card className="bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-900">
                                     <CardContent className="pt-6">
-                                        <p className="text-sm font-medium text-red-700">Reprovados (Est.)</p>
-                                        <p className="text-3xl font-bold text-red-800">{data.escolaProfeta.reprovados}</p>
+                                        <p className="text-sm font-medium text-red-700 dark:text-red-300">Reprovados (Est.)</p>
+                                        <p className="text-3xl font-bold text-red-800 dark:text-red-200">{data.escolaProfeta.reprovados}</p>
                                     </CardContent>
                                 </Card>
                             </div>
@@ -492,7 +538,7 @@ export default function TmacReport() {
                             <Card>
                                 <CardHeader><CardTitle>Alunos por Turma</CardTitle></CardHeader>
                                 <CardContent className="h-[300px]">
-                                    <Bar data={escolaBarData} options={{ maintainAspectRatio: false }} />
+                                    <Bar data={escolaBarData} options={barChartOptions} />
                                 </CardContent>
                             </Card>
                         </>
@@ -504,7 +550,7 @@ export default function TmacReport() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <Card>
                             <CardContent className="pt-6 flex items-center gap-4">
-                                <div className="p-3 bg-emerald-100 rounded-full text-emerald-600"><Home className="w-8 h-8" /></div>
+                                <div className="p-3 bg-emerald-100 rounded-full text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300"><Home className="w-8 h-8" /></div>
                                 <div>
                                     <p className="text-sm font-medium text-muted-foreground">Total de Casas {year}</p>
                                     <p className="text-3xl font-bold">
@@ -518,7 +564,7 @@ export default function TmacReport() {
                     <Card>
                         <CardHeader><CardTitle>Evolução de Casas de Paz (Mensal)</CardTitle></CardHeader>
                         <CardContent className="h-[400px]">
-                            <Line data={casasChartData} options={{ responsive: true, maintainAspectRatio: false }} />
+                            <Line data={casasChartData} options={lineChartOptions} />
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -528,7 +574,7 @@ export default function TmacReport() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <Card>
                             <CardContent className="pt-6 flex items-center gap-4">
-                                <div className="p-3 bg-amber-100 rounded-full text-amber-600"><UserCheck className="w-8 h-8" /></div>
+                                <div className="p-3 bg-amber-100 rounded-full text-amber-600 dark:bg-amber-950 dark:text-amber-300"><UserCheck className="w-8 h-8" /></div>
                                 <div>
                                     <p className="text-sm font-medium text-muted-foreground">Total de Visitas {year}</p>
                                     <p className="text-3xl font-bold">
@@ -542,7 +588,7 @@ export default function TmacReport() {
                     <Card>
                         <CardHeader><CardTitle>Visitas por Data de Execução</CardTitle></CardHeader>
                         <CardContent className="h-[400px]">
-                            <Bar data={visitasChartData} options={{ responsive: true, maintainAspectRatio: false }} />
+                            <Bar data={visitasChartData} options={barChartOptions} />
                         </CardContent>
                     </Card>
                 </TabsContent>
