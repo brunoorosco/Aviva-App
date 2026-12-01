@@ -136,25 +136,35 @@ const EncounterReportView = ({
 
     if (!data) return <div className="p-8 text-center text-slate-500 dark:text-gray-400">Sem dados para exibir.</div>;
 
+    const redesProcessadas = useMemo(() => {
+        const totalsByName = new Map<string, { name: string; total: number }>();
+
+        (data.totaisPorRede || []).forEach((item) => {
+            const name = getRedeName(item._id).trim() || 'Sem Rede';
+            const key = name.toLocaleLowerCase('pt-BR');
+            const existing = totalsByName.get(key);
+
+            if (existing) {
+                existing.total += item.total;
+            } else {
+                totalsByName.set(key, { name, total: item.total });
+            }
+        });
+
+        return Array.from(totalsByName.values()).sort((a, b) => b.total - a.total);
+    }, [data.totaisPorRede]);
+
     const myNetworkStats = useMemo(() => {
-        if (!userRede || !data?.totaisPorRede) return null;
-        
-        return data.totaisPorRede.find((r) => {
-            const redeName = getRedeName(r._id);
-            const lowerRede = userRede.toLowerCase();
-            const lowerRedeName = redeName.toLowerCase();
-            
+        if (!userRede) return null;
+
+        const lowerRede = userRede.trim().toLocaleLowerCase('pt-BR');
+        if (!lowerRede) return null;
+
+        return redesProcessadas.find((rede) => {
+            const lowerRedeName = rede.name.toLocaleLowerCase('pt-BR');
             return lowerRedeName.includes(lowerRede) || lowerRede.includes(lowerRedeName);
         });
-    }, [data, userRede]);
-
-    // Processa totaisPorRede para extrair nomes
-    const redesProcessadas = useMemo(() => {
-        return (data.totaisPorRede || []).map(r => ({
-            name: getRedeName(r._id),
-            total: r.total
-        }));
-    }, [data.totaisPorRede]);
+    }, [redesProcessadas, userRede]);
 
     const barChartData: ChartData<"bar"> = useMemo(() => ({
         labels: (data.encontros || []).map((e) => `Enc. ${e.numero}`),
