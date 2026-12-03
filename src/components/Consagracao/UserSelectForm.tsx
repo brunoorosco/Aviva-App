@@ -78,12 +78,17 @@ export function UserSelectForm({
   const { data: session } = useSession();
   const isAdmin = isAdminUser(session);
   const userRede = session?.user?.cem?.name;
+  const userRedeName = getRedeName(userRede);
 
   useEffect(() => {
     if (readOnly && initialUsers && initialUsers.length > 0) {
-      setExpandedRedes(new Set(groupedRedesAll(initialUsers)));
+      const list =
+        !isAdmin && userRedeName
+          ? initialUsers.filter((u) => getRedeName(u.rede) === userRedeName)
+          : initialUsers;
+      setExpandedRedes(new Set(groupedRedesAll(list)));
     }
-  }, [readOnly, initialUsers]);
+  }, [readOnly, initialUsers, isAdmin, userRedeName]);
 
   // Sincroniza quando o parent trocar de array (nova ref).
   // O parent só troca a ref quando o fetch chega com dados novos do banco,
@@ -174,10 +179,19 @@ export function UserSelectForm({
   );
 
   // Agrupa usuários por rede
+  // Não-admin vê apenas a lista da própria rede (o admin vê todas as redes)
+  const visibleUsers = useMemo(
+    () =>
+      !isAdmin && userRedeName
+        ? tempList.filter((u) => getRedeName(u.rede) === userRedeName)
+        : tempList,
+    [tempList, isAdmin, userRedeName],
+  );
+
   const groupedByRede = useMemo((): GroupedByRede[] => {
     const groups: Record<string, TempUserToAdd[]> = {};
 
-    tempList.forEach((user) => {
+    visibleUsers.forEach((user) => {
       const rede = getRedeName(user.rede) || "Sem Rede";
       if (!groups[rede]) {
         groups[rede] = [];
@@ -192,7 +206,7 @@ export function UserSelectForm({
         count: users.length,
       }))
       .sort((a, b) => a.rede.localeCompare(b.rede));
-  }, [tempList]);
+  }, [visibleUsers]);
 
   const toggleRede = (rede: string) => {
     setExpandedRedes((prev) => {
@@ -235,14 +249,21 @@ export function UserSelectForm({
 
   const handleSave = async () => {
     if (readOnly) return;
-    if (tempList.length === 0) {
+
+    // Não-admin só salva a própria rede; admin salva tudo
+    const usersToSave =
+      !isAdmin && userRedeName
+        ? tempList.filter((u) => getRedeName(u.rede) === userRedeName)
+        : tempList;
+
+    if (usersToSave.length === 0) {
       Toast.showError(
-        `Nenhum membro na lista de ${targetMinisterialLevel.replace(/_/g, " ")}.`,
+        `Nenhum membro da sua rede na lista de ${targetMinisterialLevel.replace(/_/g, " ")}.`,
       );
       return;
     }
 
-    const payload = tempList.map((user) => ({
+    const payload = usersToSave.map((user) => ({
       name: user.name,
       rede: user.rede,
       id: user.id,
@@ -327,9 +348,9 @@ export function UserSelectForm({
           <h4 className="text-base sm:text-lg font-semibold">
             Lista de {targetMinisterialLevel.replace(/_/g, " ")}
           </h4>
-          {tempList.length > 0 && (
+          {visibleUsers.length > 0 && (
             <span className="px-2.5 py-0.5 text-xs sm:text-sm font-medium text-white bg-primary rounded-full">
-              Total: {tempList.length}
+              Total: {visibleUsers.length}
             </span>
           )}
         </div>
@@ -346,7 +367,7 @@ export function UserSelectForm({
       </div>
 
       {/* Resumo por rede */}
-      {tempList.length > 0 && (
+      {visibleUsers.length > 0 && (
         <div className="flex flex-wrap gap-2 p-2 sm:p-3 bg-muted/50 rounded-lg">
           {groupedByRede.map((group) => (
             <span
@@ -361,7 +382,7 @@ export function UserSelectForm({
       )}
 
       {/* Tabela / lista */}
-      {tempList.length === 0 ? (
+      {visibleUsers.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nenhum membro adicionado para consagração como {targetMinisterialLevel.replace(/_/g, " ")}.
         </p>
@@ -442,13 +463,15 @@ export function UserSelectForm({
         <div className="flex flex-col gap-2 pt-2">
         <Button
           onClick={handleSave}
-          disabled={tempList.length === 0 || isSaving}
+          disabled={visibleUsers.length === 0 || isSaving}
           className="w-full"
         >
           {onSaveLabel ?? "Salvar"}
         </Button>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          {onSaveHint ?? "Ao clicar, os usuários selecionados serão salvos no banco."}
+          {!isAdmin && userRedeName
+            ? `Você verá e salvará apenas a rede ${userRedeName}.`
+            : onSaveHint ?? "Ao clicar, os usuários selecionados serão salvos no banco."}
         </p>
         </div>
       )}
