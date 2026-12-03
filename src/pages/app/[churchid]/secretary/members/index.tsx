@@ -157,7 +157,7 @@ const MembersWithImportExport = () => {
               </PermissionGuard>
             </div>
 
-            <div className="-mt-2 font-medium text-gray-600 dark:text-gray-300">{member?.cem?.name || "-"}</div>
+            <div className="-mt-2 text-gray-600 dark:text-gray-300">{member?.cem?.name || "-"}</div>
             <div className="mt-2 text-gray-600 dark:text-gray-300">Email: {member.email || "Não informado"}</div>
 
             <div className="text-gray-600 dark:text-gray-300">
