@@ -325,7 +325,7 @@ export function UserSelectForm({
               ) : (
                 searchFiltered.map((user) => (
                   <SelectItem key={user._id} value={user._id}>
-                    {user.name} - {user.cem?.name ?? "Sem rede"}
+                    {capitalizeWords(user.name)} - {user.cem?.name ?? "Sem rede"}
                   </SelectItem>
                 ))
               )}
