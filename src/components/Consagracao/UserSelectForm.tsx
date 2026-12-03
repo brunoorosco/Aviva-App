@@ -281,7 +281,7 @@ export function UserSelectForm({
       Toast.showSuccess(`${onSaveLabel ?? `Consagrados`}: sucesso!`);
     } catch (error: any) {
       Toast.showError(`Erro: ${error?.message ?? "falha ao salvar"}`);
-      console.error("Erro ao consagrar:", error);
+      console.error("Erro ao Salvar Lista:", error);
     } finally {
       setIsSaving(false);
     }

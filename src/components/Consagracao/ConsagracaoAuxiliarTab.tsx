@@ -35,7 +35,7 @@ export function ConsagracaoAuxiliarTab({
       currentMinisterialLevel="Membro"
       targetMinisterialLevel="Auxiliar"
       onListChange={handleListChange}
-      onSaveLabel="Consagrar Auxiliares"
+      onSaveLabel="Salvar Lista para Auxiliar(es)"
       onSaveHint="Ao clicar, os usuários selecionados serão promovidos a Auxiliar."
       readOnly={readOnly}
     />

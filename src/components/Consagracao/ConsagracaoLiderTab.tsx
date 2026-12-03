@@ -34,7 +34,7 @@ export function ConsagracaoLiderTab({
       currentMinisterialLevel="Auxiliar"
       targetMinisterialLevel="Lider"
       onListChange={handleListChange}
-      onSaveLabel="Consagrar para Líder"
+      onSaveLabel="Salvar Lista para Líder"
       onSaveHint="Ao clicar, os usuários selecionados serão promovidos a Líder."
       readOnly={readOnly}
     />

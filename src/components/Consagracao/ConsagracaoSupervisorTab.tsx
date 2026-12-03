@@ -34,7 +34,7 @@ export function ConsagracaoSupervisorTab({
       currentMinisterialLevel="Separado a Supervisão"
       targetMinisterialLevel="Supervisor"
       onListChange={handleListChange}
-      onSaveLabel="Consagrar para Supervisor(a)"
+      onSaveLabel="Salvar Lista para Supervisor(a)"
       onSaveHint="Ao clicar, os usuários selecionados serão promovidos a Supervisor."
       readOnly={readOnly}
     />

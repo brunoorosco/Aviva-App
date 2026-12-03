@@ -34,7 +34,7 @@ export function ConsagracaoPastorTab({
       currentMinisterialLevel="Separado a Pastorado"
       targetMinisterialLevel="Pastor"
       onListChange={handleListChange}
-      onSaveLabel="Consagrar para Pastor(a)"
+      onSaveLabel="Salvar Lista para Pastor(as)"
       onSaveHint="Ao clicar, os usuários selecionados serão promovidos a Pastor."
       readOnly={readOnly}
     />
