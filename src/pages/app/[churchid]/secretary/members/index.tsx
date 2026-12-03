@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Edit, Eye, Trash2 } from "lucide-react";
 import { PermissionGuard } from "@/components/PermissionGuard";
 import { ROLES } from "@/lib/permissions";
+import { capitalizeWords } from "@/utils/capitalizaFirst";
 
 const MembersWithImportExport = () => {
   const router = useRouter();
@@ -113,7 +114,7 @@ const MembersWithImportExport = () => {
             onClick={() => router.push(`/${asPath}/${member._id}`)}
           >
             <div className="flex justify-between items-center">
-              <h2 className="font-semibold text-lg">{(member.name || "Sem nome").toUpperCase()}</h2>
+              <h2 className="font-semibold text-lg">{(capitalizeWords(member.name) || "Sem nome")}</h2>
               <PermissionGuard roles={[ROLES.ADMIN, ROLES.SECRETARIA]}>
                 <div className="flex items-center gap-1">
                   <Button
@@ -156,6 +157,7 @@ const MembersWithImportExport = () => {
               </PermissionGuard>
             </div>
 
+            <div className="-mt-2 font-medium text-gray-600 dark:text-gray-300">{member?.cem?.name || "-"}</div>
             <div className="mt-2 text-gray-600 dark:text-gray-300">Email: {member.email || "Não informado"}</div>
 
             <div className="text-gray-600 dark:text-gray-300">
