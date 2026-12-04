@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import path from "path";
 import fs from "fs";
 import { ministerialLevels, TMinisterialLevel } from "@/domain/models/ministerial";
+import { capitalizeWords } from "@/utils/capitalizaFirst";
 
 export interface Consagrado {
   id: string;
@@ -193,7 +194,7 @@ function buildTableRows(entries: PdfEntry[]): string {
       (p, i) => `
       <tr class="${i % 2 === 0 ? "even" : "odd"}">
         <td class="center">${i + 1}</td>
-        <td>${p.name}</td>
+        <td>${capitalizeWords(p.name)}</td>
         <td>${p.rede || "-"}</td>
         <td class="center">${p.nextRole || "-"}</td>
       </tr>`
