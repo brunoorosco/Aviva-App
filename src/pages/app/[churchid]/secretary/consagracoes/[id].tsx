@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { format } from "date-fns";
-import { jsPDF } from "jspdf";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRouter } from "next/router";
 import { ConsagracaoFormTabs } from "@/components/Consagracao/ConsagracaoFormTabs";
@@ -22,7 +21,9 @@ import Toast from "@/components/Toast";
 const MinisterialHistory = () => {
   const navigate = useRouter();
   const [isPdfDialogOpen, setIsPdfDialogOpen] = useState(false);
-  const [pdfSortOrder, setPdfSortOrder] = useState<"alfabetica" | "celula" | "cargo">("alfabetica");
+  const [pdfSortOrder, setPdfSortOrder] = useState<
+    "alfabetica" | "celula" | "cargo" | "cargo-inverso-rede"
+  >("alfabetica");
   const [usersData, setUsersData] = useState<any>({});
   const [consagracaoDate, setConsagracaoDate] = useState<Date | null>(null); // ✅ Estado para date
   const [concluedAt, setConcluedAt] = useState<Date | null>(null); // ✅ Estado para concluedAt
@@ -43,10 +44,53 @@ const MinisterialHistory = () => {
   const isConsagracaoConcluida = !!concluedAt;
 
   const generatePDF = async () => {
-    const doc = new jsPDF();
-    let currentPage = 1;
-    let yPosition = 40;
+    const totalUsers = Object.values(usersData).reduce(
+      (acc: number, list) => acc + (Array.isArray(list) ? list.length : 0),
+      0
+    );
+    if (totalUsers === 0) {
+      Toast.showError("Nenhum consagrado para gerar o relatório.");
+      return;
+    }
 
+    setIsLoading(true);
+    try {
+      const resp = await fetch(
+        `/api/protected/churches/${session?.user.churchId}/consagracao/list-pdf`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data: usersData,
+            date: consagracaoDate,
+            sortOrder: pdfSortOrder,
+          }),
+        }
+      );
+
+      if (!resp.ok) {
+        const errorText = await resp.text();
+        console.error("PDF error →", resp.status, errorText);
+        Toast.showError("Erro ao gerar PDF de consagração.");
+        return;
+      }
+
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const dataPdf = consagracaoDate
+        ? format(consagracaoDate, "dd-MM-yyyy")
+        : format(new Date(), "dd-MM-yyyy");
+      link.href = url;
+      link.download = `relatorio-consagracao-${dataPdf}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error: any) {
+      console.error("Erro ao gerar PDF:", error);
+      Toast.showError("Erro ao gerar PDF de consagração.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -153,10 +197,10 @@ const MinisterialHistory = () => {
                     </div>
                   </RadioGroup>
                 </div>
-                <Button onClick={generatePDF} className="w-full">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Gerar PDF
-                </Button>
+<Button onClick={generatePDF} disabled={isLoading} className="w-full">
+                   <FileText className="h-4 w-4 mr-2" />
+                   {isLoading ? "Gerando..." : "Gerar PDF"}
+                 </Button>
               </div>
             </DialogContent>
           </Dialog>
