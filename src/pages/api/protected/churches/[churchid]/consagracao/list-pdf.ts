@@ -3,7 +3,6 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import path from "path";
 import fs from "fs";
 import { ministerialLevels, TMinisterialLevel } from "@/domain/models/ministerial";
-import { capitalizeWords } from "@/utils/capitalizaFirst";
 
 export interface Consagrado {
   id: string;
@@ -20,7 +19,7 @@ export interface PdfEntry {
   nextRole: string;
 }
 
-export type PdfSortOrder = "alfabetica" | "celula" | "cargo" | "cargo-inverso-rede";
+export type PdfSortOrder = "alfabetica" | "celula" | "cargo" | "cargo-rede";
 
 const getRedeName = (rede?: { _id: string; name: string } | string): string => {
   if (!rede) return "Sem Rede";
@@ -49,108 +48,180 @@ function levelLabel(level: string): string {
     .join(" ");
 }
 
+/**
+ * Normaliza nomes para exibição no PDF — mantém o comportamento do app
+ * (palavras curtas <3 ficam em minúscula, ex.: "de Jesus" → "de Jesus"),
+ * mas:
+ *   - palavra única em CAPS ("ISSACAR")  → "Issacar"
+ *   - siglas/iniciais ("O.", "A")       → preservam a maiúscula
+ */
+function formatName(name: string): string {
+  if (!name) return "";
+  const base = name
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Palavra única: se veio em CAPS, vira Title Case
+  if (!base.includes(" ")) {
+    if (/^[A-ZÀ-Ý][A-ZÀ-Ý0-9.]*$/.test(base)) {
+      return base.charAt(0).toUpperCase() + base.slice(1).toLowerCase();
+    }
+    return base.charAt(0).toUpperCase() + base.slice(1).toLowerCase();
+  }
+  // Com espaços: aplica capitalizeWords (preserva "de", "da", "e", ...)
+  return (
+    base
+      .toLowerCase()
+      .split(" ")
+      .map((w) => {
+        if (!w) return w;
+        // Iniciais puras ("O.", "A", "P.") mantêm a maiúscula
+        if (/^[a-z]{1}(\.|)$/.test(w)) return w.charAt(0).toUpperCase() + w.slice(1);
+        return w.length >= 3 ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+      })
+      .join(" ")
+  );
+}
+
 type Section = {
   title: string;
   level?: string;
   entries: PdfEntry[];
 };
 
-/** Agrupa/ordena a lista de consagrados conforme o modo escolhido. */
+/** Agrupa/ordena a lista de consagrados conforme o modo escolhido.
+ *  Aceita o payload da UI que já chega organizado por cargo (objeto {cargo: []})
+ *  OU como um array simples. Internamente normaliza tudo para uma lista única
+ *  e aplica a ordenação pedida. */
 export function groupConsagrados(
-  users: Record<string, Consagrado[]> | undefined,
+  users: Record<string, Consagrado[]> | Consagrado[] | undefined,
   sortOrder: PdfSortOrder
 ): Section[] {
-  // Plano A: recebido já organizado (objeto {level: []} e/ou arrays nomeados por rede)
-  if (users && typeof users === "object" && !Array.isArray(users)) {
-    const sections: Section[] = [];
-    for (const [key, value] of Object.entries(users)) {
-      if (key === "date" || key === "concluedAt") continue;
-      if (Array.isArray(value) && value.length > 0) {
-        sections.push({
-          title: levelLabel(key),
-          level: key,
-          entries: value.map((u) => ({
-            name: u.name || "-",
-            rede: getRedeName(u.rede),
-            role: u.role ? levelLabel(u.role) : "-",
-            nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
-          })),
-        });
-      }
+  // Normaliza para list: se veio como objeto {cargo: []}, flatten todos os arrays
+  let list: Consagrado[] = [];
+  if (Array.isArray(users)) {
+    list = users;
+  } else if (users) {
+    for (const value of Object.values(users)) {
+      if (Array.isArray(value)) list = list.concat(value);
     }
-    if (sections.length > 0) return sections;
   }
 
-  // Plano B: recebido como array simples
-  if (Array.isArray(users) && users.length > 0) {
-    const list: Consagrado[] = users;
-    if (sortOrder === "alfabetica") {
-      const flat = [...list]
-        .filter((u) => u.name)
-        .sort((a, b) =>
-          (a.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").localeCompare(
+  if (list.length === 0) return [];
+
+  if (sortOrder === "alfabetica") {
+    const flat = [...list]
+      .filter((u) => u.name)
+      .sort((a, b) =>
+        (a.name || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .localeCompare(
             (b.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
             "pt-BR",
             { sensitivity: "base" }
           )
-        )
-        .map((u) => ({
-          name: u.name,
-          rede: getRedeName(u.rede),
-          role: u.role ? levelLabel(u.role) : "-",
-          nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
-        }));
-      return [{ title: "Todos os Consagrados", entries: flat }];
-    }
+      )
+      .map((u) => ({
+        name: formatName(u.name || ""),
+        rede: getRedeName(u.rede),
+        role: u.role ? levelLabel(u.role) : "-",
+        nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
+      }));
+    return [{ title: "Todos os Consagrados", entries: flat }];
+  }
 
-    if (sortOrder === "celula") {
-      const groups: Record<string, Consagrado[]> = {};
-      for (const u of list) {
-        const r = getRedeName(u.rede);
-        if (!groups[r]) groups[r] = [];
-        groups[r].push(u);
+  if (sortOrder === "celula") {
+    const groups: Record<string, Consagrado[]> = {};
+    for (const u of list) {
+      const r = getRedeName(u.rede);
+      if (!groups[r]) groups[r] = [];
+      groups[r].push(u);
+    }
+    return Object.entries(groups)
+      .sort(([a], [b]) => a.localeCompare(b, "pt-BR"))
+      .map(([r, arr]) => ({
+        title: r === "Sem Rede" ? r : `Rede: ${r}`,
+        entries: arr
+          .sort((x, y) => (x.name || "").localeCompare(y.name || "", "pt-BR"))
+          .map((u) => ({
+            name: formatName(u.name || ""),
+            rede: getRedeName(u.rede),
+            role: u.role ? levelLabel(u.role) : "-",
+            nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
+          })),
+      }));
+  }
+
+  // Ordena cargos pela progressão ministerial (não alfabética, mantém a hierarquia)
+  const compareCargo = (a: string, b: string) => {
+    const ia = ministerialLevels.indexOf(a as TMinisterialLevel);
+    const ib = ministerialLevels.indexOf(b as TMinisterialLevel);
+    const va = ia === -1 ? 999 : ia;
+    const vb = ib === -1 ? 999 : ib;
+    if (va !== vb) return va - vb;
+    return a.localeCompare(b, "pt-BR");
+  };
+
+  const mapToEntry = (u: Consagrado): PdfEntry => ({
+    name: formatName(u.name || ""),
+    rede: getRedeName(u.rede),
+    role: u.role ? levelLabel(u.role) : "-",
+    nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
+  });
+
+  // "cargo": agrupa por cargo (progressão), nomes alfabéticos dentro
+  if (sortOrder === "cargo") {
+    const ordered = [...list].sort((a, b) => {
+      const ca = a.nextRole || a.role || "Não informado";
+      const cb = b.nextRole || b.role || "Não informado";
+      const cmp = compareCargo(ca, cb);
+      if (cmp !== 0) return cmp;
+      return (a.name || "").localeCompare(b.name || "", "pt-BR");
+    });
+    const sections: Section[] = [];
+    const seen = new Set<string>();
+    for (const u of ordered) {
+      const cargo = u.nextRole || u.role || "Não informado";
+      if (!seen.has(cargo)) {
+        seen.add(cargo);
+        sections.push({ title: `Cargo: ${levelLabel(cargo)}`, entries: [] });
       }
-      return Object.entries(groups)
-        .sort(([a], [b]) => a.localeCompare(b, "pt-BR"))
-        .map(([r, arr]) => ({
-          title: r === "Sem Rede" ? r : `Rede: ${r}`,
-          entries: arr
-            .sort((x, y) => (x.name || "").localeCompare(y.name || "", "pt-BR"))
-            .map((u) => ({
-              name: u.name || "-",
-              rede: getRedeName(u.rede),
-              role: u.role ? levelLabel(u.role) : "-",
-              nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
-            })),
-        }));
+      sections[sections.length - 1].entries.push(mapToEntry(u));
     }
+    return sections;
+  }
 
-    // separadoPorCargo (Padrão do tab)
-    const byCargo: Record<string, Consagrado[]> = {};
+  // "cargo-rede": agrupa por cargo (progressão) E por rede; nomes alfabéticos dentro
+  if (sortOrder === "cargo-rede") {
+    const groups: Record<string, Consagrado[]> = {};
+    const cargoOrder: string[] = [];
     for (const u of list) {
       const cargo = u.nextRole || u.role || "Não informado";
-      if (!byCargo[cargo]) byCargo[cargo] = [];
-      byCargo[cargo].push(u);
+      const rede = getRedeName(u.rede);
+      const key = `${cargo}|||${rede}`;
+      if (!groups[key]) {
+        groups[key] = [];
+        if (!cargoOrder.includes(cargo)) cargoOrder.push(cargo);
+      }
+      groups[key].push(u);
     }
-    const orderedLevels = Object.keys(byCargo).sort((a, b) => {
-      const ia = ministerialLevels.indexOf(a as TMinisterialLevel);
-      const ib = ministerialLevels.indexOf(b as TMinisterialLevel);
-      const va = ia === -1 ? 999 : ia;
-      const vb = ib === -1 ? 999 : ib;
-      if (va !== vb) return va - vb;
-      return a.localeCompare(b, "pt-BR");
-    });
-    return orderedLevels.map((c) => ({
-      title: `Cargo: ${levelLabel(c)}`,
-      entries: byCargo[c]
-        .sort((x, y) => (x.name || "").localeCompare(y.name || "", "pt-BR"))
-        .map((u) => ({
-          name: u.name || "-",
-          rede: getRedeName(u.rede),
-          role: u.role ? levelLabel(u.role) : "-",
-          nextRole: u.nextRole ? levelLabel(u.nextRole) : "-",
-        })),
-    }));
+    // Ordena cargos pela progressão e redes alfabeticamente
+    const orderedCargos = [...cargoOrder].sort(compareCargo);
+    const sections: Section[] = [];
+    for (const cargo of orderedCargos) {
+      const redeKeys = Object.keys(groups).filter((k) => k.split("|||")[0] === cargo);
+      for (const key of redeKeys.sort()) {
+        const rede = key.split("|||")[1];
+        sections.push({
+          title: `Cargo: ${levelLabel(cargo)} · Rede: ${rede === "Sem Rede" ? rede : rede}`,
+          entries: groups[key]
+            .sort((x, y) => (x.name || "").localeCompare(y.name || "", "pt-BR"))
+            .map(mapToEntry),
+        });
+      }
+    }
+    return sections;
   }
 
   return [];
@@ -194,7 +265,7 @@ function buildTableRows(entries: PdfEntry[]): string {
       (p, i) => `
       <tr class="${i % 2 === 0 ? "even" : "odd"}">
         <td class="center">${i + 1}</td>
-        <td>${capitalizeWords(p.name)}</td>
+        <td>${p.name || "-"}</td>
         <td>${p.rede || "-"}</td>
         <td class="center">${p.nextRole || "-"}</td>
       </tr>`

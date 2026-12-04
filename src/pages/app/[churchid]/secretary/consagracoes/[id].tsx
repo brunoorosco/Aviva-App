@@ -22,7 +22,7 @@ const MinisterialHistory = () => {
   const navigate = useRouter();
   const [isPdfDialogOpen, setIsPdfDialogOpen] = useState(false);
   const [pdfSortOrder, setPdfSortOrder] = useState<
-    "alfabetica" | "celula" | "cargo" | "cargo-inverso-rede"
+    "alfabetica" | "celula" | "cargo" | "cargo-rede"
   >("alfabetica");
   const [usersData, setUsersData] = useState<any>({});
   const [consagracaoDate, setConsagracaoDate] = useState<Date | null>(null); // ✅ Estado para date
@@ -167,8 +167,7 @@ const MinisterialHistory = () => {
               <div className="space-y-4">
                 <div>
                   <Label>Ordem de Organização</Label>
-                  <RadioGroup
-                    value={pdfSortOrder}
+                  <RadioGroup value={pdfSortOrder}
                     onValueChange={(value) => setPdfSortOrder(value as typeof pdfSortOrder)}
                   >
                     <div className="flex items-center space-x-2 mt-2">
@@ -186,13 +185,13 @@ const MinisterialHistory = () => {
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="cargo" id="cargo" />
                       <Label htmlFor="cargo" className="font-normal cursor-pointer">
-                        Separar por Cargo Ministerial
+                        Ordem Alfabética por Cargo
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="cargo-inverso-rede" id="cargo-inverso-rede" />
-                      <Label htmlFor="cargo-inverso-rede" className="font-normal cursor-pointer">
-                        Cargo Inverso por Rede
+                      <RadioGroupItem value="cargo-rede" id="cargo-rede" />
+                      <Label htmlFor="cargo-rede" className="font-normal cursor-pointer">
+                        Ordem Alfabética por Cargo e Rede
                       </Label>
                     </div>
                   </RadioGroup>
