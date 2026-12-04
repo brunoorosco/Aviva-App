@@ -12,10 +12,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Baby, KeyRound } from "lucide-react";
+import { Baby, KeyRound, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/router";
 import Toast from "@/components/Toast";
 
 export default function UpdateUsersPage() {
+  const router = useRouter();
+  const churchId = router.query.churchid as string | undefined;
   const [emails, setEmails] = useState("");
   const [password, setPassword] = useState("");
   const [permission, setPermission] = useState("");
@@ -131,6 +134,25 @@ export default function UpdateUsersPage() {
               </Button>
               <Button className="flex-1" onClick={handleSave} disabled={loading}>
                 {loading ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2">
+              <span className="text-sm text-muted-foreground">
+                Gerencie as permissões de um membro individual:
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                disabled={!churchId}
+                onClick={() =>
+                  churchId &&
+                  router.push(`/app/${churchId}/admin/permissao`)
+                }
+              >
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                Gerenciar Permissões
               </Button>
             </div>
           </CardContent>
