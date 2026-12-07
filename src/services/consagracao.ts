@@ -20,6 +20,41 @@ export const createConsagracaoService = async (churchId: string, date: Date): Pr
   return response;
 };
 
+export interface ConsagratedUser {
+  id: string;
+  name: string;
+  rede?: { _id: string; name: string } | string;
+  role?: TMinisterialLevel;
+  nextRole?: TMinisterialLevel;
+}
+
+/**
+ * Aplica um diff na lista do cargo `nextRole`.
+ *
+ * `add` é a lista nova de users do cargo (têm shape {id,name,rede,role,nextRole});
+ * `remove` é a lista de ids do MESMO cargo a remover. A rede que salva só passa
+ * os ids da própria rede; quem não está em `remove` + `add` continua como estava.
+ *
+ * Para admin, ele pode ser chamado com a lista completa (todos os ids que
+ * devem somar) — o efeito é o mesmo, porque o diff calculado dá no merge certo.
+ */
+export const patchConsagratedService = async (
+  churchId: string,
+  consagracaoId: string,
+  role: string,
+  add: ConsagratedUser[],
+  remove: string[],
+) => {
+  if (!consagracaoId || !churchId || !role) {
+    throw new Error("Informação faltando");
+  }
+
+  await consagracaoRepository.patchCargo(churchId, consagracaoId, role, add, remove);
+
+  // Retorna o state pós-patch para o cliente não depender de refetch
+  return await consagracaoRepository.getConsagracaoById(churchId, consagracaoId);
+};
+
 export const addConsagratedService = async (
   churchId: string,
   consagracaoId: string,
@@ -29,17 +64,24 @@ export const addConsagratedService = async (
     rede: string;
     role: TMinisterialLevel;
     nextRole: TMinisterialLevel;
-  }[], // se existir, faz update/add
+  }[], // se existir, faz update/add; remove é derivado do id
 ) => {
-  if (!consagracaoId || !churchId) {
-    throw new Error("Informação Faltando");
+  if (!consagracaoId || !churchId || !users || users.length === 0) {
+    throw new Error("Informação faltando");
   }
 
-  const nextRole = users[0].nextRole;
-  await consagracaoRepository.addCargo(churchId, consagracaoId, nextRole, users);
-
-  // Retorna os dados atualizados para o cliente não depender de refetch
-  return await consagracaoRepository.getConsagracaoById(churchId, consagracaoId);
+  const role = users[0].nextRole;
+  // Converte para o shape interno {id,name,rede,role,nextRole}
+  const add = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    rede: u.rede,
+    role: u.role,
+    nextRole: u.nextRole,
+  }));
+  // Removes: ids que NÂO estão no add (mais raro; mantemos compatibilidade
+  // com a antiga API, mas rede A remove sem afetar rede B)
+  return await patchConsagratedService(churchId, consagracaoId, role, add, []);
 };
 
 export const addConsagratedUsersService = async (

@@ -256,20 +256,36 @@ export function UserSelectForm({
         ? tempList.filter((u) => getRedeName(u.rede) === userRedeName)
         : tempList;
 
-    if (usersToSave.length === 0) {
+    // IDs que estavam no initialState (banco) mas sumiram do tempList (removidos)
+    const initialIds = new Set((initialUsers ?? []).map((u) => u.id));
+    const remove = [...initialIds].filter((id) => !tempList.some((u) => u.id === id));
+
+    // IMPORTANTE: `add` precisa ser a lista NOVA completa de users deste cargo
+    // (não só o diff de additions), porque a API aplica `add` como o novo
+    // conteúdo do cargo. Usuários que o usuário não tocou (já estavam no banco)
+    // devem continuar aparecendo em `add`.
+    const currentIds = new Set(tempList.map((u) => u.id));
+    const unchanged = (initialUsers ?? []).filter((u) => currentIds.has(u.id));
+    const kept = [...unchanged, ...usersToSave.filter((u) => !unchanged.some((x) => x.id === u.id))];
+
+    if (kept.length === 0 && remove.length === 0) {
       Toast.showError(
-        `Nenhum membro da sua rede na lista de ${targetMinisterialLevel.replace(/_/g, " ")}.`,
+        `Nada para salvar em ${targetMinisterialLevel.replace(/_/g, " ")}.`,
       );
       return;
     }
 
-    const payload = usersToSave.map((user) => ({
-      name: user.name,
-      rede: user.rede,
-      id: user.id,
-      role: user.role,
-      nextRole: targetMinisterialLevel,
-    }));
+    const payload = {
+      role: targetMinisterialLevel,
+      add: kept.map((user) => ({
+        id: user.id,
+        name: user.name,
+        rede: user.rede,
+        role: user.role,
+        nextRole: targetMinisterialLevel,
+      })),
+      remove,
+    };
 
     setIsSaving(true);
     try {
