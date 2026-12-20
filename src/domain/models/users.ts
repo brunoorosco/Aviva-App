@@ -29,6 +29,7 @@ export type User = {
   historicoEscolaProfeta?: Historico[];
   consagracao?: Consagracao[];
   ministerios?: TMinisterioUser[];
+  historicoEventos?: HistoricoEvento[];
 };
 
 export type TMinisterioUser = {
@@ -52,3 +53,11 @@ type Consagracao = {
   data: string;
   ministerialLevel: TMinisterialLevel;
 };
+
+type HistoricoEvento = {
+  tipo: historicoEventoTipo;
+  data: string; // ISO
+  cemAnterior?: Cem; // quando tipo é "trocou_cem"
+};
+
+export type historicoEventoTipo = "desativado" | "reativado" | "trocou_cem";
