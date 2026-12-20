@@ -38,6 +38,7 @@ type ActiveUser = {
 const MANAGEABLE_PERMISSIONS = [
   { value: "admin", label: "Admin", description: "Administrador da igreja", isCritical: true },
   { value: "ADMIN_CELL", label: "Admin de Rede", description: "Administração de rede/célula" },
+  { value: "ADMIN_MINISTERO", label: "Admin de Ministério", description: "Editar e gerenciar membros do ministério" },
   { value: "secretaria", label: "Secretaria", description: "Permissão da secretaria" },
   { value: "boas-vindas", label: "Boas-vindas", description: "Permissão da equipe de boas-vindas" },
   { value: "apresentacao_crianca", label: "Apresentação de Crianças", description: "Responsável por apresentação de crianças" },
@@ -320,6 +321,50 @@ export default function AdminPermissionsPage() {
                   </span>
                   {selectedUser.role && <Badge variant="outline">{selectedUser.role}</Badge>}
                   <span>{selectedUser.rede?.name ? ` • Rede: ${selectedUser.rede.name}` : ""}</span>
+                </div>
+
+                {/* Seletor rápido de permissões (chips) */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Escolha as permissões</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Clique para adicionar/remover rapidamente. A tabela abaixo reflete a mesma
+                    escolha.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {MANAGEABLE_PERMISSIONS.map((perm) => {
+                      const currentlyGranted = grantedExtra.includes(perm.value);
+                      const isRequested = pendingAdds.includes(perm.value);
+                      const isPendingRemove = pendingRemoves.includes(perm.value);
+                      const active = currentlyGranted && !isPendingRemove || isRequested;
+                      return (
+                        <button
+                          key={perm.value}
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => {
+                            if (active) {
+                              revokePermission(perm.value);
+                            } else {
+                              grantPermission(perm.value);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm transition-colors ${
+                            active
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-card text-foreground border-border hover:bg-muted"
+                          } ${submitting ? "opacity-60 cursor-not-allowed" : ""}`}
+                          title={perm.description}
+                        >
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              active ? "bg-primary-foreground" : "bg-muted-foreground"
+                            }`}
+                          />
+                          {perm.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {actionsSuspended.length > 0 && (

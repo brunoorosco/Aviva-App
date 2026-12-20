@@ -10,7 +10,8 @@ import {
   Trash2, 
   Plus,
   Crown,
-  X
+  X,
+  Lock
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,6 +32,7 @@ import { TMinisterios } from '@/domain/models/churchs'
 import Toast from '@/components/Toast'
 import { getInitialsName } from '@/utils/getInitialName'
 import SelectMembersMultiple from '@/components/Select/SelectMembersMultiple'
+import { usePermissions } from '@/hooks/usePermissions'
 
 export default function MinisterioDetalhes() {
   const router = useRouter()
@@ -53,7 +55,18 @@ export default function MinisterioDetalhes() {
 
   const ministerio = ministerioData?.data
 
-  const isAdmin = session?.user?.role === 'admin' || session?.user?.role === 'secretaria'
+  const { hasPermission: can, userRoles } = usePermissions()
+
+  const userId = session?.user?.id || (session?.user as any)?._id;
+  const isAdmin = userRoles.includes('admin')
+  const isMinisterioLeader =
+    (ministerio?.lideres || []).some((l) => l._id === userId)
+
+  // - Admin: CRUD completo (criar/excluir, editar descrição, mexer em membros).
+  // - ADMIN_MINISTERO: só mexe em membros (adicionar/remover) de ministérios
+  //   em que ele é líder.
+  const canManageMinisterio = isAdmin
+  const canEdit = isAdmin || (can(['ADMIN_MINISTERO']) && isMinisterioLeader)
 
   const handleRemoveLider = (userId: string) => {
     setDeleteType('lider')
@@ -75,6 +88,11 @@ export default function MinisterioDetalhes() {
   const confirmDelete = async () => {
     try {
       if (deleteType === 'ministerio') {
+        if (!canManageMinisterio) {
+          Toast.showError('Apenas administradores podem excluir um ministério.')
+          setShowDeleteDialog(false)
+          return
+        }
         await useHttpDelete({ url: baseUrl })
         Toast.showSuccess('Ministério deletado com sucesso!')
         router.push(`/app/${churchid}/secretary/ministerios`)
@@ -150,6 +168,26 @@ export default function MinisterioDetalhes() {
 
   const totalMembros = (ministerio.lideres?.length || 0) + (ministerio.membros?.length || 0)
 
+  if (!canEdit) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background p-6">
+        <div className="max-w-md w-full text-center">
+          <div className="p-4 bg-amber-100 dark:bg-amber-900/30 rounded-full w-fit mx-auto mb-4">
+            <Lock className="w-6 h-6 text-amber-700 dark:text-amber-400" />
+          </div>
+          <h1 className="text-xl font-bold mb-2">Acesso negado</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            Você pode gerenciar somente os membros de ministérios em que
+            é <span className="font-semibold">líder</span>.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => router.back()}>
+            Voltar
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-background mt-4">
       {/* Header Sticky */}
@@ -174,7 +212,7 @@ export default function MinisterioDetalhes() {
                 </p>
               </div>
             </div>
-            {isAdmin && (
+            {canManageMinisterio && (
               <Button
                 variant="destructive"
                 size="sm"
@@ -214,23 +252,25 @@ export default function MinisterioDetalhes() {
                   </CardDescription>
                 </div>
               </div>
-              <Button
-                size="sm"
-                onClick={() => setShowAddLideres(!showAddLideres)}
-                variant={showAddLideres ? 'secondary' : 'default'}
-              >
-                {showAddLideres ? (
-                  <>
-                    <X className="w-4 h-4 mr-2" />
-                    Cancelar
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Adicionar
-                  </>
-                )}
-              </Button>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddLideres(!showAddLideres)}
+                  variant={showAddLideres ? 'secondary' : 'default'}
+                >
+                  {showAddLideres ? (
+                    <>
+                      <X className="w-4 h-4 mr-2" />
+                      Cancelar
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Adicionar
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -274,14 +314,16 @@ export default function MinisterioDetalhes() {
                         </Badge>
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveLider(lider._id)}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    {canEdit && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveLider(lider._id)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -306,23 +348,25 @@ export default function MinisterioDetalhes() {
                   </CardDescription>
                 </div>
               </div>
-              <Button
-                size="sm"
-                onClick={() => setShowAddMembros(!showAddMembros)}
-                variant={showAddMembros ? 'secondary' : 'default'}
-              >
-                {showAddMembros ? (
-                  <>
-                    <X className="w-4 h-4 mr-2" />
-                    Cancelar
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Adicionar
-                  </>
-                )}
-              </Button>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddMembros(!showAddMembros)}
+                  variant={showAddMembros ? 'secondary' : 'default'}
+                >
+                  {showAddMembros ? (
+                    <>
+                      <X className="w-4 h-4 mr-2" />
+                      Cancelar
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Adicionar
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -366,14 +410,16 @@ export default function MinisterioDetalhes() {
                         </Badge>
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveMembro(membro._id)}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    {canEdit && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveMembro(membro._id)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>

@@ -17,11 +17,18 @@ const Cem = () => {
   const router = useRouter();
   const { data: session } = useSession();
   const churchId = router.query?.churchid;
-  const { isAdmin } = usePermissions();
+  const { hasPermission: can, userRoles, isAdmin } = usePermissions();
   const { data: cems, mutate } = useHttpGet<TMinisterios[]>(
     `/api/protected/churches/${session?.user.churchId}/ministerios`,
   );
   const userCem = session?.user.cem._id;
+  const userId = session?.user?.id || (session?.user as any)?._id;
+  // ADMIN_MINISTERO vê apenas ministérios em que é líder.
+  const isMinisterioLeader = (ministerio: TMinisterios) =>
+    (ministerio.lideres || []).some((l) => l._id === userId);
+  // Adicionar/remover membros na listagem: admin sempre; ADMIN_MINISTERO só nos seus.
+  const canEditMinisterio = (ministerio: TMinisterios) =>
+    isAdmin || (can(["ADMIN_MINISTERO"]) && isMinisterioLeader(ministerio));
 
   const handleDelete = async (id: string) => {
     Toast.showDelete(`/api/protected/churches/${session?.user.churchId}/ministerios/${id}`);
@@ -97,7 +104,7 @@ const Cem = () => {
                   <p className="text-gray-500 dark:text-gray-400">
                     {isAdmin
                       ? "Clique no botão acima para criar o primeiro ministério"
-                      : "Aguarde até que um rede ministério seja criado"}
+                      : "Somente administradores podem criar ministérios"}
                   </p>
                 </div>
               </div>
@@ -107,6 +114,8 @@ const Cem = () => {
               {cems.data.map((cem: TMinisterios) => {
                 const isActive = canViewCem(cem._id);
                 const isCurrentUserCem = isUserCem(cem._id);
+                const isMinisterioDoUsuario = canEditMinisterio(cem);
+                const canOpen = isAdmin || isMinisterioDoUsuario;
 
                 return (
                   <div key={cem._id} className="group relative">
@@ -129,21 +138,21 @@ const Cem = () => {
                         hover:shadow-xl transition-all duration-300 cursor-pointer
                         border-2 h-full
                         ${
-                          isCurrentUserCem
+                          isMinisterioDoUsuario
                             ? "dark:border-orange-500 border-blue-500 from-blue-50"
-                            : isActive
+                            : canOpen
                               ? "border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-secondary hover:border-blue-300 dark:hover:border-orange-300"
                               : "border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-dark-secondary/50"
                         }
-                        ${isActive ? "hover:-translate-y-1" : ""}
+                        ${canOpen ? "hover:-translate-y-1" : ""}
                       `}
-                      onClick={() => goToMembers(cem._id)}
+                      onClick={() => canOpen && goToMembers(cem._id)}
                     >
-                      {/* Badge Minha Rede */}
-                      {isCurrentUserCem && (
+                      {/* Badge "Ministério que você lidera" */}
+                      {isMinisterioDoUsuario && (
                         <div className="absolute top-3 left-3">
                           <Badge className="bg-blue-500 hover:bg-blue-600 dark:bg-orange-500 text-white text-xs px-2 py-1">
-                            Meu Ministério
+                            {isAdmin ? "Ministério" : "Você é líder"}
                           </Badge>
                         </div>
                       )}

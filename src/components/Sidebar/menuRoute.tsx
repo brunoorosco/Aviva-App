@@ -35,7 +35,12 @@ export type MenuItem = {
   label: string;
   icon: any;
   link?: string;
-  roles?: Role[];
+  /**
+   * Roles OU permissões (Permission) que dão acesso.
+   * `hasPermission` faz match de qualquer string — aceita tanto `Role`
+   * quanto valores do union `Permission` (ex.: 'ADMIN_MINISTERO').
+   */
+  roles?: string[];
   /**
    * Gate adicional opcional (ex.: 'role ∈ {admin,bispo} OU permission ∋ X').
    * Quando presente, o item só aparece se `requires(session)` voltar true.
@@ -160,7 +165,7 @@ export const menuItems = ({ churchId, cemId }: TMenu): MenuItem[] => {
     {
       label: "Secretária",
       icon: BookUserIcon,
-      roles: [ROLES.SECRETARIA, ROLES.PASTOR, ROLES.LIDER, ROLES.SUPERVISOR],
+      roles: [ROLES.SECRETARIA, ROLES.PASTOR, ROLES.LIDER, ROLES.SUPERVISOR, "ADMIN_MINISTERO"],
       children: [
         {
           label: "Apresentações",

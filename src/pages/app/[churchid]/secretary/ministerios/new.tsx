@@ -12,8 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { TMinisterios } from "@/domain/models/churchs";
 import SelectMembersMultiple from "@/components/Select/SelectMembersMultiple";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, UserCog, FileText, ArrowLeft } from "lucide-react";
+import { Users, UserCog, FileText, ArrowLeft, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type Person = {
   _id: string;
@@ -24,6 +25,10 @@ const NewMinisterio = () => {
   const router = useRouter();
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(false);
+  const { hasPermission: can, userRoles } = usePermissions();
+  // Criar um minísterio é ação de admin (role admin) apenas.
+  const isAdmin = userRoles.includes("admin");
+  const canCreate = isAdmin;
 
   // Form state
   const [name, setName] = useState("");
@@ -70,6 +75,26 @@ const NewMinisterio = () => {
       Toast.showError("Erro ao salvar ministério");
     }
   };
+
+  if (!canCreate) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="max-w-md w-full text-center">
+          <div className="p-4 bg-amber-100 dark:bg-amber-900/30 rounded-full w-fit mx-auto mb-4">
+            <Lock className="w-6 h-6 text-amber-700 dark:text-amber-400" />
+          </div>
+          <h1 className="text-xl font-bold mb-2">Acesso negado</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            Apenas administradores podem criar ministérios. Contate um
+            administrador da igreja para criar um novo ministério.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => router.back()}>
+            Voltar
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

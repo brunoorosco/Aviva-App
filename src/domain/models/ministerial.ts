@@ -17,6 +17,7 @@ export type Permission =
   | "boas-vindas"
   | "secretaria"
   | "ADMIN_CELL"
+  | "ADMIN_MINISTERO"
   | "apresentacao_crianca";
 
 export type Cargo =
