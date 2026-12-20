@@ -150,10 +150,33 @@ export class UsersMongoRepository {
   async changeStatusUser(userId: string, data: any): Promise<any> {
     try {
       const collection = await MongoHelper.getCollection(this.collectionName);
+
+      const current = await collection.findOne({ _id: new ObjectId(userId) }, {
+        projection: { active: 1 },
+      });
+
       const result = collection.updateOne(
         { _id: new ObjectId(userId) },
         { $set: { active: data ? true : false, updatedAt: new Date() } },
       );
+
+      // Registra no histórico apenas transições de status (ativação <-> desativação)
+      const wasActive = !!current?.active;
+      const willBeActive = !!data;
+      if (wasActive !== willBeActive) {
+        await collection.updateOne(
+          { _id: new ObjectId(userId) },
+          {
+            $push: {
+              historicoEventos: {
+                tipo: willBeActive ? "reativado" : "desativado",
+                data: new Date().toISOString(),
+              },
+            },
+          } as any,
+        );
+      }
+
       return result;
     } catch (error) {
       console.error("Error get users:", error);
@@ -206,6 +229,11 @@ export class UsersMongoRepository {
   async updateUser(userId: string, data: any): Promise<any> {
     try {
       const collection = await MongoHelper.getCollection(this.collectionName);
+
+      const current = await collection.findOne({ _id: new ObjectId(userId) }, {
+        projection: { active: 1, "cem._id": 1, "cem.name": 1 },
+      });
+
       const result = await collection.updateOne(
         { _id: new ObjectId(userId) },
         {
@@ -215,6 +243,35 @@ export class UsersMongoRepository {
           },
         },
       );
+
+      // Registra no histórico as alterações relevantes:
+      //  - mudança de rede (cem): com rede anterior (_id + name)
+      //  - mudança de status ativa/inativa
+      const pushOps: any = {};
+
+      if (data.cem && current?.cem && data.cem._id !== current._id) {
+        pushOps["historicoEventos"] = {
+          tipo: "trocou_cem",
+          data: new Date().toISOString(),
+          cemAnterior: { _id: current._id, name: current.name ?? "" },
+        };
+      }
+
+      if (typeof data.active === "boolean" && current?.active !== undefined && current.active !== data.active) {
+        const tipo = data.active ? "reativado" : "desativado";
+        pushOps["historicoEventos"] = {
+          tipo,
+          data: new Date().toISOString(),
+        };
+      }
+
+      if (Object.keys(pushOps).length > 0) {
+        await collection.updateOne(
+          { _id: new ObjectId(userId) },
+          { $push: pushOps },
+        );
+      }
+
       return result;
     } catch (error) {
       console.error("Error updating user:", error);
