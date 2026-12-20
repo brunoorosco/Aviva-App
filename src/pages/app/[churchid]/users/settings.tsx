@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { Camera, Loader2, Save, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { Camera, Loader2, Save, ShieldCheck, Eye, EyeOff, Users as UsersIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -66,7 +66,8 @@ export default function AccountSettings() {
     phone?: string;
     address?: string;
     image?: string;
-  }>(`/api/protected/churches/${session?.user.churchId}/users/${session?.user.id}/settings`);
+    ministerios?: Array<{ _id: string; name: string; cargo: "lider" | "membro" | string }>;
+  }>(`/api/protected/churches/${session?.user.churchId}/users/${session?.user.id}/settings`);;
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -188,6 +189,46 @@ console.log(userData.data)
             Gerencie suas informações pessoais e segurança.
           </p>
         </div>
+
+        {/* Ministérios em que o usuário participa */}
+        <Card className="border-0 sm:border shadow-sm mb-6 sm:mb-8">
+          <CardHeader className="px-4 sm:px-6 pb-3 sm:pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+              <UsersIcon className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
+              Meus Ministérios
+            </CardTitle>
+            <CardDescription className="text-xs sm:text-sm">
+              Ministérios em que você participa.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="px-4 sm:px-6">
+            {userData?.data?.ministerios && userData.data.ministerios.length > 0 ? (
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                {userData.data.ministerios.map((m) => (
+                  <li
+                    key={m._id}
+                    className="flex items-center justify-between gap-2 p-3 bg-muted/40 dark:bg-muted/20 rounded-md"
+                  >
+                    <span className="text-sm sm:text-base font-medium">{m.name}</span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        m.cargo === "lider"
+                          ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                          : "bg-gray-100 text-gray-700 dark:bg-gray-800/30 dark:text-gray-300"
+                      }`}
+                    >
+                      {m.cargo === "lider" ? "Líder" : "Membro"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Você ainda não participa de nenhum ministério.
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">

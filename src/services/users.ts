@@ -269,6 +269,7 @@ export const getUserSettings = async (userId: string): Promise<Partial<User>> =>
     image: user.image,
     cem: user.cem,
     role: user.role,
+    ministerios: user.ministerios || [],
   };
 };
 

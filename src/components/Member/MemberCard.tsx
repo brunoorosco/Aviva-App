@@ -299,13 +299,48 @@ export const MemberCard = ({ member }: Props) => {
                 </div>
               ) : (
                 <div className="text-center py-6 text-muted-foreground">
-                  <GraduationCap className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Não participa da Escola de Profeta</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                      <GraduationCap className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>Não participa da Escola de Profeta</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* C - Ministérios */}
+              <Card className="shadow-soft border-0">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Users className="w-5 h-5 text-blue-600" />
+                    Ministérios
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {member.ministerios && member.ministerios.length > 0 ? (
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {member.ministerios.map((m) => (
+                        <li
+                          key={m._id}
+                          className="flex items-center justify-between gap-2 p-3 bg-secondary/50 rounded-lg"
+                        >
+                          <span className="font-medium">{m.name}</span>
+                          <Badge
+                            variant={m.cargo === "lider" ? "default" : "secondary"}
+                            className="capitalize"
+                          >
+                            {m.cargo === "lider" ? "Lider" : m.cargo}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>Não participa de nenhum ministério</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
         {/* C - Coluna lateral (Histórico: status, rede, cargo) */}
         <div>
