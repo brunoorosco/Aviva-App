@@ -231,7 +231,7 @@ export class UsersMongoRepository {
       const collection = await MongoHelper.getCollection(this.collectionName);
 
       const current = await collection.findOne({ _id: new ObjectId(userId) }, {
-        projection: { active: 1, "cem._id": 1, "cem.name": 1 },
+        projection: { active: 1, cem: 1, churchId: 1 },
       });
 
       const result = await collection.updateOne(
@@ -245,15 +245,24 @@ export class UsersMongoRepository {
       );
 
       // Registra no histórico as alterações relevantes:
-      //  - mudança de rede (cem): com rede anterior (_id + name)
+      //  - mudança de rede (cem): com rede anterior (pega o nome do doc do usuário)
       //  - mudança de status ativa/inativa
       const pushOps: any = {};
 
-      if (data.cem && current?.cem && data.cem._id !== current._id) {
+      const newCemId = data?.cem?._id ? String(data.cem._id) : null;
+      const oldCemId = current?.cem?._id ? String(current.cem._id) : null;
+
+      if (newCemId && oldCemId && newCemId !== oldCemId) {
+        // Nome do cem antigo: usa o que está no usuário, ou 'Sem nome' se vazio
+        const oldName =
+          current?.cem?.name && String(current.cem.name).trim() !== ""
+            ? String(current.cem.name)
+            : "Sem nome";
+
         pushOps["historicoEventos"] = {
           tipo: "trocou_cem",
           data: new Date().toISOString(),
-          cemAnterior: { _id: current._id, name: current.name ?? "" },
+          cemAnterior: { _id: oldCemId, name: oldName },
         };
       }
 

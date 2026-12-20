@@ -150,17 +150,30 @@ const buildBatismoISO = (yyyyMMdd: string) => {
         const changes: Partial<FormValues & { cem: { _id: string; name: string } }> = {};
 
         Object.entries(data).forEach(([key, value]) => {
+          if (key === "cemId") return; // cem é tratado abaixo
           if (value !== (initialData as any)?.[key]) {
             //@ts-ignore
             changes[key as keyof FormValues] = value;
           }
         });
-        console.log("Campos alterados:", changes);
 
-        if (changes.cemId) {
-  changes.cem = extractCem(changes.cemId); // ✅ sem erro de tipo
-  delete changes.cemId;
-}
+        // Rede: compara apenas por _id entre o estado inicial e o novo valor do form.
+        // Envia cem apenas se o id mudou.
+        const newCem = extractCem(data.cemId as CemOption | string | undefined);
+        const oldCemId =
+          initialData?.cemId && typeof initialData.cemId === "string"
+            ? initialData.cemId.split("-")[0]
+            : (initialData?.cemId as CemOption | undefined)?._id;
+
+        const newCemId = newCem?._id;
+
+        if (newCemId && oldCemId && newCemId !== oldCemId) {
+          changes.cem = newCem;
+        } else if (newCemId && !oldCemId) {
+          // Primeiro vínculo do membro a uma rede (sem rede → com rede)
+          changes.cem = newCem;
+        }
+        console.log("Campos alterados:", changes);
 
         if ("dataBatismo" in changes || "batizado" in changes) {
           const finalBatizado = (changes.batizado ?? initialData?.batizado) === true;

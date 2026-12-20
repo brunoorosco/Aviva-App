@@ -393,10 +393,11 @@ export const MemberCard = ({ member }: Props) => {
                             })}
                           </p>
                           {ev.tipo === "trocou_cem" && ev.cemAnterior && (
-                            <p className="text-sm text-muted-foreground mt-2 flex items-center gap-2">
-                              <MapPin className="h-4 w-4" />
-                              Saiu de: <span className="font-medium">{ev.cemAnterior.name}</span>
-                              <span className="text-xs">({ev.cemAnterior._id})</span>
+                            <p className="text-sm text-muted-foreground mt-2">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-4 w-4" />
+                                Saiu de: <span className="font-medium">{ev.cemAnterior.name}</span>
+                              </span>
                             </p>
                           )}
                         </div>
