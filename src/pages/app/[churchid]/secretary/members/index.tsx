@@ -8,6 +8,7 @@ import { User } from "@/domain/models/users";
 import Pagination from "@/components/Pagination";
 import EditMemberModal from "@/components/Member/EditMemberModal";
 import MembersHeader from "@/components/Member/MembersHeader";
+import StatusConfirmDialog from "@/components/Member/StatusConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Edit, Eye, Trash2 } from "lucide-react";
 import { PermissionGuard } from "@/components/PermissionGuard";
@@ -27,6 +28,14 @@ const MembersWithImportExport = () => {
   const [page, setPage] = useState(1);
   const limit = 8;
 
+  // Estado do diálogo de confirmação de status (ativar / desativar)
+  const [statusTarget, setStatusTarget] = useState<{
+    id: string;
+    name: string;
+    activate: boolean;
+  } | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+
   // 🔹 debounce da pesquisa
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedSearch(search), 500);
@@ -44,18 +53,45 @@ const MembersWithImportExport = () => {
     }`,
   );
 
+  // Abre o diálogo de confirmação (sem disparar a API ainda)
+  const requestDesactive = (member: User) =>
+    setStatusTarget({ id: member._id, name: member.name, activate: false });
+
+  const requestActive = (member: User) =>
+    setStatusTarget({ id: member._id, name: member.name, activate: true });
+
   const handleDesactive = async (id: string) => {
-    await useHttpPatch({
-      url: `/api/protected/churches/${churchid}/users/${id}`,
-      data: { id, active: false },
-    });
+    setStatusLoading(true);
+    try {
+      await useHttpPatch({
+        url: `/api/protected/churches/${churchid}/users/${id}`,
+        data: { id, active: false },
+      });
+      refreshMembers();
+    } finally {
+      setStatusLoading(false);
+    }
   };
 
   const handleActive = async (id: string) => {
-    await useHttpPatch({
-      url: `/api/protected/churches/${churchid}/users/${id}`,
-      data: { id, active: true },
-    });
+    setStatusLoading(true);
+    try {
+      await useHttpPatch({
+        url: `/api/protected/churches/${churchid}/users/${id}`,
+        data: { id, active: true },
+      });
+      refreshMembers();
+    } finally {
+      setStatusLoading(false);
+    }
+  };
+
+  // Confirmado no diálogo → efetua a troca de status
+  const handleStatusConfirm = async () => {
+    if (!statusTarget) return;
+    const { id, activate } = statusTarget;
+    if (activate) await handleActive(id);
+    else await handleDesactive(id);
   };
 
   const handleEdit = (member: User) => {
@@ -76,6 +112,26 @@ const MembersWithImportExport = () => {
         />
       )}
 
+      <StatusConfirmDialog
+        open={!!statusTarget}
+        onOpenChange={(open) => {
+          if (!open) setStatusTarget(null);
+        }}
+        title={statusTarget?.activate ? "Ativar membro" : "Desativar membro"}
+        description={
+          statusTarget
+            ? statusTarget.activate
+              ? `Confirma a ativação de ${statusTarget.name}?`
+              : `Confirma a desativação de ${statusTarget.name}?`
+            : ""
+        }
+        confirmLabel={statusTarget?.activate ? "Ativar" : "Desativar"}
+        cancelLabel="Cancelar"
+        loading={statusLoading}
+        variant={statusTarget?.activate ? "default" : "destructive"}
+        onConfirm={handleStatusConfirm}
+      />
+
       <MembersHeader
         total={members?.data?.total || 0}
         pathname={asPath}
@@ -95,8 +151,8 @@ const MembersWithImportExport = () => {
                 key={member._id}
                 member={member}
                 onEdit={() => handleEdit(member)}
-                onDeactive={() => handleDesactive(member._id)}
-                onActive={() => handleActive(member._id)}
+                onDeactive={() => requestDesactive(member)}
+                onActive={() => requestActive(member)}
                 basePath={asPath}
                 viewCargo={true}
               />
@@ -135,7 +191,7 @@ const MembersWithImportExport = () => {
                       className="text-red-600 hover:text-red-700"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDesactive(member._id);
+                        requestDesactive(member);
                       }}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -147,7 +203,7 @@ const MembersWithImportExport = () => {
                       className="text-green-600 hover:text-green-700"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleActive(member._id);
+                        requestActive(member);
                       }}
                     >
                       <Eye className="w-4 h-4" />

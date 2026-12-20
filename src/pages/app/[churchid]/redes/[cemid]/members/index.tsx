@@ -5,12 +5,14 @@ import { User } from "@/domain/models/users";
 import Pagination from "@/components/Pagination";
 import EditMemberModal from "@/components/Member/EditMemberModal";
 import MembersHeader from "@/components/Member/MembersHeader";
+import StatusConfirmDialog from "@/components/Member/StatusConfirmDialog";
 import MemberItem from "@/components/Member/MemberItem";
 import { Button } from "@/components/ui/button";
 import { Edit, Eye, Trash2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { ROLES } from "@/lib/permissions";
 import { usePermissions } from "@/hooks/usePermissions";
+import { capitalizeWords } from "@/utils/capitalizaFirst";
 
 const MembersWithImportExport = () => {
   const router = useRouter();
@@ -24,6 +26,15 @@ const MembersWithImportExport = () => {
   const { hasPermission } = usePermissions();
   const [page, setPage] = useState(1);
   const limit = 10;
+
+  // Estado do diálogo de confirmação de status (ativar / desativar)
+  const [statusTarget, setStatusTarget] = useState<{
+    id: string;
+    name: string;
+    activate: boolean;
+  } | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+
   // Verificar se pode editar
   const userCemName = session?.user?.cem?.name;
   const canEditGlobal = hasPermission([ROLES.ADMIN, ROLES.SECRETARIA]);
@@ -52,27 +63,54 @@ const MembersWithImportExport = () => {
     }`,
   );
 
+  // Abre o diálogo de confirmação (sem disparar a API ainda)
+  const requestDesactive = (member: User) =>
+    setStatusTarget({ id: member._id, name: member.name, activate: false });
+
+  const requestActive = (member: User) =>
+    setStatusTarget({ id: member._id, name: member.name, activate: true });
+
+  // Ação real: só dispara a API quando o usuário confirma no diálogo
   const handleDesactive = async (id: string) => {
-    await useHttpPatch({
-      url: `/api/protected/churches/${churchid}/users/${id}`,
-      data: {
-        id,
-        active: false,
-      },
-    });
-    refreshMembers();
+    setStatusLoading(true);
+    try {
+      await useHttpPatch({
+        url: `/api/protected/churches/${churchid}/users/${id}`,
+        data: {
+          id,
+          active: false,
+        },
+      });
+      refreshMembers();
+    } finally {
+      setStatusLoading(false);
+    }
   };
 
   const handleActive = async (id: string) => {
-    await useHttpPatch({
-      url: `/api/protected/churches/${churchid}/users/${id}`,
-      data: {
-        id,
-        active: true,
-      },
-    });
-    refreshMembers();
+    setStatusLoading(true);
+    try {
+      await useHttpPatch({
+        url: `/api/protected/churches/${churchid}/users/${id}`,
+        data: {
+          id,
+          active: true,
+        },
+      });
+      refreshMembers();
+    } finally {
+      setStatusLoading(false);
+    }
   };
+
+  // Confirmado no diálogo → efetua a troca de status
+  const handleStatusConfirm = async () => {
+    if (!statusTarget) return;
+    const { id, activate } = statusTarget;
+    if (activate) await handleActive(id);
+    else await handleDesactive(id);
+  };
+
   const handleEdit = (member: User) => {
     setSelectedMember(member);
     setShowEditModal(true);
@@ -90,6 +128,27 @@ const MembersWithImportExport = () => {
           onUpdated={refreshMembers}
         />
       )}
+
+      <StatusConfirmDialog
+        open={!!statusTarget}
+        onOpenChange={(open) => {
+          if (!open) setStatusTarget(null);
+        }}
+        title={statusTarget?.activate ? "Ativar membro" : "Desativar membro"}
+        description={
+          statusTarget
+            ? statusTarget.activate
+              ? `Confirma a ativação de ${capitalizeWords(statusTarget.name)}?`
+              : `Confirma a desativação de ${capitalizeWords(statusTarget.name)}?`
+            : ""
+        }
+        confirmLabel={statusTarget?.activate ? "Ativar" : "Desativar"}
+        cancelLabel="Cancelar"
+        loading={statusLoading}
+        variant={statusTarget?.activate ? "default" : "destructive"}
+        onConfirm={handleStatusConfirm}
+      />
+
       <MembersHeader
         total={members?.data?.total || 0}
         pathname={asPath}
@@ -111,8 +170,8 @@ const MembersWithImportExport = () => {
                 key={member._id}
                 member={member}
                 onEdit={() => handleEdit(member)}
-                onDeactive={() => handleDesactive(member._id)}
-                onActive={() => handleActive(member._id)}
+                onDeactive={() => requestDesactive(member)}
+                onActive={() => requestActive(member)}
                 basePath={asPath}
               />
             ))}
@@ -152,7 +211,7 @@ const MembersWithImportExport = () => {
                         className="text-red-600 hover:text-red-700"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDesactive(member._id);
+                          requestDesactive(member);
                         }}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -165,7 +224,7 @@ const MembersWithImportExport = () => {
                         className="text-green-600 hover:text-green-700"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleActive(member._id);
+                          requestActive(member);
                         }}
                       >
                         <Eye className="w-4 h-4" />
