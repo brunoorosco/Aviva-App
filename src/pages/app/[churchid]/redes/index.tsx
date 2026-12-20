@@ -67,7 +67,7 @@ const Cem = () => {
               </div>
 
               {isAdmin && (
-                <Link href={`../${churchId}/cems/new`} className="w-full sm:w-auto">
+                <Link href={`../${churchId}/redes/new`} className="w-full sm:w-auto">
                   <ButtonNew />
                 </Link>
               )}

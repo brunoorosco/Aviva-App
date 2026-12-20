@@ -4,12 +4,15 @@ import { ObjectId } from "mongodb";
 const createCemService = async (data: any, churchesId: string): Promise<any> => {
   const cemRepository = new CellsMongoRepository();
   const newCell = {
-    name: data.name.toUpperCase(),
+    name: data.name ? String(data.name).toUpperCase() : "",
     number: data.number,
-    cep: data.zipcode.replace("-", ""),
+    cep: data.zipcode ? String(data.zipcode).replace("-", "") : "",
     city: data.city,
     street: data.street,
     state: data.state,
+    description: data.description,
+    lider1: data.lider1 || null,
+    lider2: data.lider2 || null,
     _id: new ObjectId(),
   };
   const saved = await cemRepository.create(churchesId, newCell);
@@ -18,15 +21,20 @@ const createCemService = async (data: any, churchesId: string): Promise<any> => 
 
 const updateCemService = async (churchId: string, cemId: string, data: any): Promise<any> => {
   const cemRepository = new CellsMongoRepository();
-  const updateCell = {
-    name: data.name.toUpperCase(),
+  const updateCell: Record<string, any> = {
+    name: data.name ? String(data.name).toUpperCase() : "",
     number: data.number,
-    cep: data.zipcode ? data.zipcode.replace("-", "") : "",
-    city: data.city ?? data.city,
-    street: data.street ?? data.street,
-    state: data.state ?? data.state,
-    description: data.description
+    cep: data.zipcode ? String(data.zipcode).replace("-", "") : "",
+    city: data.city ?? "",
+    street: data.street ?? "",
+    state: data.state ?? "",
+    description: data.description ?? "",
   };
+
+  // Atualiza os líderes apenas se vierem no payload (allow clear → null)
+  if (data.lider1 !== undefined) updateCell.lider1 = data.lider1 || null;
+  if (data.lider2 !== undefined) updateCell.lider2 = data.lider2 || null;
+
   const saved = await cemRepository.update(churchId, cemId, updateCell);
   return saved;
 };
