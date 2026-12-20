@@ -121,8 +121,8 @@ const MembersWithImportExport = () => {
         description={
           statusTarget
             ? statusTarget.activate
-              ? `Confirma a ativação de ${statusTarget.name}?`
-              : `Confirma a desativação de ${statusTarget.name}?`
+              ? `Confirma a ativação de ${capitalizeWords(statusTarget.name)}?`
+              : `Confirma a desativação de ${capitalizeWords(statusTarget.name)}?`
             : ""
         }
         confirmLabel={statusTarget?.activate ? "Ativar" : "Desativar"}
