@@ -72,7 +72,7 @@ export function SelectCem({
     const load = async () => {
       try {
         const res = await fetch(
-          `/api/protected/churches/${churchId}/redes`,
+          `/api/protected/churches/${churchId}/redes/_cached`,
           {
             method: "GET",
             headers: { "Content-Type": "application/json" },
@@ -80,8 +80,8 @@ export function SelectCem({
         );
         const json = await res.json();
 
-        if (res.ok && Array.isArray(json)) {
-          itemsRef.current = json;
+        if (res.ok && json && Array.isArray(json.value)) {
+          itemsRef.current = json.value;
           setIsLoaded(true);
           setIsLoading(false);
           setFailed(false);

@@ -1,6 +1,7 @@
 import { withAudit } from '@/middlewares/withAudit';
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { createCemService, getCemService } from '@/services/redeService'
+import { invalidRedesCache } from '@/api/inMemoryCache'
 import { CellsModel } from '@/domain/models/cells'
 
 type Error = {
@@ -14,6 +15,7 @@ async function handler(
   const churchId = req.query.churchid as string
   if (req.method === 'POST') {
     const saved = await createCemService(req.body, churchId)
+    invalidRedesCache(`${churchId}:redes`)
     return res.status(200).json(saved)
   }
 
